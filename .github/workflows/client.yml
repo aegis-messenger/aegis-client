@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: aegis-client-${{ github.ref }}
@@ -82,3 +82,34 @@ jobs:
           name: aegis-client-${{ matrix.name }}
           path: artifacts/*
           if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [rust-signal-ffi, client]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+      - name: Prepare release files and SHA256SUMS
+        shell: bash
+        run: |
+          set -eu
+          VER="${GITHUB_REF_NAME#v}"
+          mkdir -p release-files
+          find all-artifacts -type f | while read -r f; do
+            base="$(basename "$f")"
+            case "$base" in
+              app-arm64-v8a-release.apk) cp "$f" "release-files/Aegis-${VER}-android-arm64-v8a.apk" ;;
+              app-x86_64-release.apk) cp "$f" "release-files/Aegis-${VER}-android-x86_64.apk" ;;
+              *) cp "$f" "release-files/$base" ;;
+            esac
+          done
+          (cd release-files && sha256sum * > SHA256SUMS)
+          ls -lh release-files/
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: "Aegis Client ${{ github.ref_name }}"
+          files: release-files/*
+          generate_release_notes: true
