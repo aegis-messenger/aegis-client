@@ -1,88 +1,24 @@
-# RFC-001: Гибридная архитектура Aegis, лицензионная политика и план миграции
+# RFC-001: Aegis 1.0.0 Hybrid Architecture, Licensing, and Migration
 
-- **Статус:** Draft (Утверждается автором)
-- **Автор:** Lexus (создатель Aegis)
-- **Дата:** 2026-12-20
-- **Область действия:** `aegis-messenger/aegis`, `aegis-messenger/aegis-nodes`, `aegis-messenger/aegis-bots`
+- **Status:** Adopted (v1.0.0)
+- **Author:** Lexus (Creator of Aegis)
+- **Scope:** `aegis-client`, `aegis-node`, `official-nodes`, `aegis-bots`, `aegis-messenger.github.io`
 
----
+## 1. Overview
+Aegis 1.0.0 separates the ecosystem into focused open-source repositories under **GNU AGPLv3**:
+- `aegis-client`: Flutter/Dart client + Rust `libsignal-protocol` FFI bridge + OpenMLS + Material You UI + Dart Plugin SDK.
+- `aegis-node`: Python archive node with proof-of-work ledger, WebSocket `/ws` topic push, API v1, SQLite X3DH/PQXDH PreKeyStore, and rate limiting.
+- `official-nodes`: Public verified node directory (`nodes.json`).
+- `aegis-bots`: Bot library, protocol docs, and extension templates.
+- `aegis-messenger.github.io`: Official project website.
 
-## 1. Контекст и цель
+## 2. Cryptographic Architecture
+- **1:1 Direct Chats:** `libsignal-protocol v0.99.4` (PQXDH / X3DH + Double Ratchet + 60-digit symmetric Safety Numbers) via `rust/aegis_signal_ffi`.
+- **Group Chats:** OpenMLS (`MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519`).
+- **24-Word Recovery:** BIP-39 256-bit entropy with HKDF-SHA256 domain separation (`payments`, `history`, `signal-identity/v1`, `mls-identity/v1`).
+- **Forward Secrecy vs. Recoverable Archive:** 1:1 transport always uses Double Ratchet; duplicating messages into the 24-word encrypted archive is an explicit user-selectable mode.
 
-Aegis — гибридный децентрализованный мессенджер с Flutter-клиентом и Python-нодой, хранящей зашифрованные сообщения и медиа-чанки в proof-of-work блокчейн-архиве с восстановлением по 24 словам (BIP-39) и групповым шифрованием на базе OpenMLS.
-
-Данный RFC фиксирует переход от прототипа v0.1 к архитектуре v0.2–v1.0:
-1. Внедрение протокола **Double Ratchet + X3DH** (`libsignal` на Rust через FFI-мост в Flutter) для личных (1:1) чатов при сохранении **OpenMLS** для групповых чатов.
-2. Переход транспортного слоя ноды к версионированному API v1 + **WebSocket `/ws`** и децентрализованному обмену PreKeyBundle.
-3. Построение дизайн-системы Material You (вдохновлённой философией кастомизации exteraGram, без копирования кода и товарных знаков) и изолированной системы плагинов (Dart-first + RPC-мост для Python-ботов).
-4. Смена лицензии с MIT на **GNU AGPLv3**.
-
----
-
-## 2. Криптографическая архитектура
-
-### 2.1. Иерархия ключей (BIP-39 → HKDF-SHA256)
-
-Из 24 слов BIP-39 (`entropy`, 256 бит) с явным разделением доменов (`$network = aegis-lab-1`) выводятся независимые ключи:
-
-| Контекст HKDF | Алгоритм | Назначение |
-|---|---|---|
-| `$network/payments` | Ed25519 | Адрес аккаунта, подпись транзакций и привязка PreKeyBundle |
-| `$network/history` | X25519 | Ключ архивного восстановления (независимые конверты `archiveFor`) |
-| `$network/signal-identity/v1` | Curve25519 | Корень идентичности устройства/аккаунта для 1:1 (или device-bound ключ с Ed25519-аттестацией) |
-| `$network/mls-identity/v1` | Ed25519 | Подпись устройств в группах OpenMLS |
-
-### 2.2. Протоколы шифрования по типу чата
-
-- **Личные чаты (1:1):** `libsignal-protocol` (Rust FFI → Flutter) — X3DH (с заделом под PQXDH / ML-KEM-1024) + Double Ratchet.
-  - Хранилище сессий: локальный зашифрованный SQLite (`signal.db`, ключ `deviceSecret`).
-  - Публикация PreKeys: подписанный Ed25519-ключом аккаунта `PreKeyBundle` публикуется на ноды (`/v1/prekeys`). Клиент обязан проверять Ed25519-подпись перед запуском X3DH, что исключает подмену ключей вредоносной нодой.
-- **Групповые чаты:** `openmls` (`MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519`), существующий движок `groups.db`.
-
-### 2.3. Компромисс: Forward Secrecy vs 24-словное восстановление
-
-Истинный Forward Secrecy (Double Ratchet) и возможность восстановить всю историю 1:1 с нуля по 24 словам криптографически взаимоисключающи. Aegis решает это через **явный двухрежимный дизайн**:
-
-1. **Транспортный слой 1:1** всегда использует Double Ratchet (ноды и сетевые наблюдатели никогда не получают долгоживущих ключей).
-2. **Архивный слой** выбирается пользователем (глобально или на конкретный чат):
-   - **FS Only (Максимальная приватность):** сообщения не дублируются в блокчейн-архив; после ротации ключей Double Ratchet расшифровать историю невозможно даже при компрометации 24 слов.
-   - **Recoverable Archive (24 слова):** клиент дополнительно запечатывает копию сообщения в независимый конверт `archiveFor(account.archiveKey)` для восстановления на новом устройстве. В интерфейсе чата отображается явный индикатор режима.
-
----
-
-## 3. Архитектура ноды и API v1
-
-- Сохраняется чистая модульность `node/ledger.py` и `node/storage.py`.
-- Транспортный слой расширяется:
-  - Версионированные HTTP-эндпоинты `/v1/info`, `/v1/headers/{start}`, `/v1/block/{height}`, `/v1/balance/{addr}`, `/v1/submit`, `/v1/relay`, `/v1/prekeys`, `/v1/prekeys/{addr}`.
-  - **WebSocket `/ws`** для push-уведомлений о новых блоках и relay-событиях по подписке на `topics` (снижает задержку доставки и нагрузку от polling, с fallback на HTTP через SOCKS5/Tor).
-  - Ограничения анти-спама для бесплатных v2-блоков: per-IP/per-address rate-limit и защита от глубоких реорганизаций.
-
----
-
-## 4. Архитектура плагинов и ботов
-
-- **Клиентские плагины (Dart-first):** единый пакет `packages/aegis_plugin_sdk` с манифестом разрешений (`aegis_plugin.json`) и выполнением в изолированной среде (Dart `Isolate` / WASM-песочница на мобильных AOT-платформах). Плагины не имеют доступа к `Account`, 24 словам, `signal.db` и `groups.db`.
-- **Боты и desktop-расширения (Python):** отдельный репозиторий `aegis-messenger/aegis-bots` с JSON-RPC 2.0 мостом (WebSocket/stdio) и `aegis-bot-sdk`, без встраивания тяжёлого Python-рантайма в мобильный APK.
-
----
-
-## 5. Лицензионная политика и юридическая чистота
-
-1. **Лицензия:** проект Aegis переводится с MIT на **GNU AGPLv3** (совместима с `libsignal` AGPLv3; автор проекта является единственным правообладателем исходной кодовой базы MIT).
-2. **Сторонние компоненты:** все зависимости (`libsignal`, `openmls`, шрифты, иконки-паки) документируются в `THIRD_PARTY_NOTICES.md`.
-3. **Товарные знаки и оригинальность кода:**
-   - Код Signal-Android и exteraGram не копируется (другие стеки и оригинальная реализация).
-   - Товарные знаки Signal и Telegram не используются в названиях, пакетах, UI и документации.
-
----
-
-## 6. План миграции (v0.1 → v0.2 → Beta)
-
-1. **Совместимость блокчейна:** блоки версии 2 (`FREE_PUBLICATION_VERSION = 2`) и исторические балансы сохраняются без сброса тестовой сети `aegis-lab-1`.
-2. **Совместимость аккаунтов:** 24-словные фразы v0.1 полностью совместимы с v0.2; новые ключи выводятся по новым HKDF-контекстам без изменения `payments` и `history`.
-3. **Миграция репозиториев:**
-   - Основной клиент + нода + Rust FFI + Plugin SDK: `https://github.com/aegis-messenger/aegis`
-   - Публичный каталог нод (`nodes.json` + CI): `https://github.com/aegis-messenger/aegis-nodes`
-   - Боты и референсные плагины: `https://github.com/aegis-messenger/aegis-bots`
-4. **Запрет на production до аудита:** до завершения независимого криптографического аудита (Этап 4) все сборки помечаются как `testnet` / `beta`.
+## 3. Licensing & Security Notice
+- Relicensed from MIT to **GNU AGPLv3** for full compatibility with `libsignal-protocol`.
+- No code is copied from Signal-Android or exteraGram; no Signal or Telegram trademarks are used.
+- Aegis 1.0.0 operates on testnet `aegis-lab-1` and requires an independent third-party security audit before high-risk production use.

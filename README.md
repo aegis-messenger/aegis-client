@@ -1,6 +1,6 @@
 # Aegis Client 1.0.0
 
-Cross-platform Flutter client for the [Aegis Messenger](https://aegis-messenger.github.io/aegis/) hybrid decentralized network (Android, Linux, Windows, macOS, iOS).
+Cross-platform Flutter client for the [Aegis Messenger](https://aegis-messenger.github.io/) hybrid decentralized network (Android, Linux, Windows, macOS, iOS).
 
 ## Highlights (v1.0.0)
 - **1:1 Cryptography (libsignal Rust FFI):** PQXDH/X3DH + Double Ratchet via [rust/aegis_signal_ffi](rust/aegis_signal_ffi) (`libsignal-protocol v0.99.4`) and [app/lib/signal_ffi.dart](app/lib/signal_ffi.dart).
@@ -10,9 +10,9 @@ Cross-platform Flutter client for the [Aegis Messenger](https://aegis-messenger.
 - **Plugin System & SDK:** Capability-based Dart Plugin SDK ([packages/aegis_plugin_sdk](packages/aegis_plugin_sdk)) and client host ([app/lib/plugins.dart](app/lib/plugins.dart)) with zero access to cryptographic keys.
 
 ## Ecosystem
-- **Landing & Docs:** https://github.com/aegis-messenger/aegis
+- **Website:** https://aegis-messenger.github.io/
 - **Archive Node:** https://github.com/aegis-messenger/aegis-node
-- **Public Node Directory:** https://github.com/aegis-messenger/aegis-nodes
+- **Official Nodes Directory:** https://github.com/aegis-messenger/official-nodes
 - **Bots & Plugins:** https://github.com/aegis-messenger/aegis-bots
 - **License:** GNU AGPLv3 ([LICENSE](LICENSE))
 
