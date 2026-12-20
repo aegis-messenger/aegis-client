@@ -30,6 +30,7 @@ import 'appearance.dart';
 import 'account_pages.dart';
 import 'plugins.dart';
 import 'plugins_page.dart';
+import 'security_page.dart';
 import 'live_emoji.dart';
 import 'nodes_page.dart';
 import 'node_directory.dart';
@@ -1377,6 +1378,20 @@ class _Shell extends State<Shell> {
         }
       case 'plugins':
         await openPage<void>((_) => PluginsPage(pluginHost));
+      case 'security':
+        final initial = <String, dynamic>{
+          for (final k in [
+            'fsOnly1on1',
+            'trafficPadding',
+            'sealedSender',
+            'disappearingTtl',
+          ])
+            k: m.state[k],
+        };
+        final patch = await openPage<Json>((_) => SecurityPrivacyPage(initial));
+        if (patch != null && patch.isNotEmpty) {
+          await m.updatePreferences(patch);
+        }
       case 'sessions':
         await openPage<void>((_) => SessionsPage(m.sessions));
       case 'bots':
