@@ -9,6 +9,7 @@ import 'l10n.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'appearance.dart';
 import 'inbox.dart';
 import 'live_emoji.dart';
 import 'stickers.dart';
@@ -64,6 +65,9 @@ class MessageBubble extends StatelessWidget {
     );
     final time = messageTime(event);
     final minimal = AndroidDesign.active(context);
+    final customRadius =
+        theme.extension<AegisStyleExtension>()?.bubbleRadius ??
+        AndroidDesign.bubbleRadius;
     final bubble = Align(
       alignment: own ? Alignment.centerRight : Alignment.centerLeft,
       child: Padding(
@@ -79,10 +83,10 @@ class MessageBubble extends StatelessWidget {
             decoration: BoxDecoration(
               color: event['type'] == 'sticker' ? Colors.transparent : bg,
               borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(AndroidDesign.bubbleRadius),
-                topRight: const Radius.circular(AndroidDesign.bubbleRadius),
-                bottomLeft: Radius.circular(own ? 20 : 5),
-                bottomRight: Radius.circular(own ? 5 : 20),
+                topLeft: Radius.circular(customRadius),
+                topRight: Radius.circular(customRadius),
+                bottomLeft: Radius.circular(own ? customRadius : 5),
+                bottomRight: Radius.circular(own ? 5 : customRadius),
               ),
             ),
             child: Padding(

@@ -145,6 +145,7 @@ const customizationDefaults = <String, dynamic>{
   'amoled': false,
   'iconPack': 'materialRounded',
   'bubbleRadius': 18,
+  'avatarShape': 'squircle',
   'messageSize': 16,
   'compact': false,
   'motion': true,
@@ -156,6 +157,7 @@ bool validPreferences(dynamic patch) {
   return patch.entries.every(
     (e) => switch (e.key) {
       'accent' => [
+        'Sky',
         'Jade',
         'Olive',
         'Ocean',
@@ -171,6 +173,7 @@ bool validPreferences(dynamic patch) {
         'phosphor',
         'minimalOutline',
       ].contains(e.value),
+      'avatarShape' => ['circle', 'squircle', 'roundedSquare'].contains(e.value),
       'bubbleRadius' => [10, 14, 18, 22].contains(e.value) && e.value is int,
       'messageSize' => [14, 16, 18, 20].contains(e.value) && e.value is int,
       'compact' || 'motion' || 'directoryEnabled' => e.value is bool,

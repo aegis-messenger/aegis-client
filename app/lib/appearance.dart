@@ -5,6 +5,7 @@ import 'android_design.dart';
 import 'package:material_ui/material_ui.dart';
 
 const accents = {
+  'Sky': Color(0xff5288c1),
   'Jade': Color(0xff176954),
   'Olive': Color(0xff92b95b),
   'Ocean': Color(0xff288bc0),
@@ -13,6 +14,45 @@ const accents = {
   'Amber': Color(0xffd98a2b),
   'Mint': Color(0xff2e9e83),
 };
+
+class AegisStyleExtension extends ThemeExtension<AegisStyleExtension> {
+  final double bubbleRadius;
+  final AegisAvatarShape avatarShape;
+  final AegisIconPack iconPack;
+
+  const AegisStyleExtension({
+    this.bubbleRadius = 18,
+    this.avatarShape = AegisAvatarShape.squircle,
+    this.iconPack = AegisIconPack.materialRounded,
+  });
+
+  static AegisAvatarShape parseAvatarShape(String? value) => switch (value) {
+    'circle' => AegisAvatarShape.circle,
+    'roundedSquare' => AegisAvatarShape.roundedSquare,
+    _ => AegisAvatarShape.squircle,
+  };
+
+  @override
+  AegisStyleExtension copyWith({
+    double? bubbleRadius,
+    AegisAvatarShape? avatarShape,
+    AegisIconPack? iconPack,
+  }) => AegisStyleExtension(
+    bubbleRadius: bubbleRadius ?? this.bubbleRadius,
+    avatarShape: avatarShape ?? this.avatarShape,
+    iconPack: iconPack ?? this.iconPack,
+  );
+
+  @override
+  AegisStyleExtension lerp(ThemeExtension<AegisStyleExtension>? other, double t) {
+    if (other is! AegisStyleExtension) return this;
+    return AegisStyleExtension(
+      bubbleRadius: bubbleRadius + (other.bubbleRadius - bubbleRadius) * t,
+      avatarShape: t < 0.5 ? avatarShape : other.avatarShape,
+      iconPack: t < 0.5 ? iconPack : other.iconPack,
+    );
+  }
+}
 
 enum AegisIconPack { materialRounded, solar, phosphor, minimalOutline }
 
@@ -123,6 +163,9 @@ ThemeData aegisTheme(
   Brightness brightness, [
   String accent = 'Jade',
   bool amoled = false,
+  double bubbleRadius = 18,
+  String avatarShape = 'squircle',
+  String iconPack = 'materialRounded',
 ]) {
   final dark = brightness == Brightness.dark;
   final olive =
@@ -172,6 +215,28 @@ ThemeData aegisTheme(
           onPrimaryContainer: dark
               ? const Color(0xffe6f4ea)
               : const Color(0xff153728),
+        )
+      : accent == 'Sky'
+      ? scheme.copyWith(
+          surface: dark ? const Color(0xff0e1621) : const Color(0xfff4f7fb),
+          onSurface: dark ? const Color(0xfff5f5f5) : const Color(0xff111827),
+          surfaceContainerLow: dark
+              ? const Color(0xff131c27)
+              : const Color(0xffeaf0f6),
+          surfaceContainer: dark
+              ? const Color(0xff17212b)
+              : const Color(0xffffffff),
+          surfaceContainerHigh: dark
+              ? const Color(0xff202b36)
+              : const Color(0xffe6edf5),
+          primary: dark ? const Color(0xff5288c1) : const Color(0xff3574b8),
+          onPrimary: Colors.white,
+          primaryContainer: dark
+              ? const Color(0xff2b5278)
+              : const Color(0xffdbeeff),
+          onPrimaryContainer: dark
+              ? const Color(0xfff5f8fc)
+              : const Color(0xff102c46),
         )
       : accent == 'Ocean'
       ? scheme.copyWith(
@@ -224,6 +289,13 @@ ThemeData aegisTheme(
       scrolledUnderElevation: 0,
     ),
     dividerColor: resolved.outlineVariant.withValues(alpha: .5),
+    extensions: [
+      AegisStyleExtension(
+        bubbleRadius: bubbleRadius,
+        avatarShape: AegisStyleExtension.parseAvatarShape(avatarShape),
+        iconPack: AegisIcons.parse(iconPack),
+      ),
+    ],
   );
 }
 
@@ -287,13 +359,25 @@ class ChatAvatar extends StatelessWidget {
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
         .take(2);
+    final avatarStyle =
+        Theme.of(context).extension<AegisStyleExtension>()?.avatarShape ??
+        AegisAvatarShape.squircle;
+    final ShapeBorder borderShape = switch (avatarStyle) {
+      AegisAvatarShape.circle => const CircleBorder(),
+      AegisAvatarShape.roundedSquare => RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius * 0.55),
+      ),
+      AegisAvatarShape.squircle => ContinuousRectangleBorder(
+        borderRadius: BorderRadius.circular(radius * 1.15),
+      ),
+    };
     return ExcludeSemantics(
       child: Container(
         width: radius * 2,
         height: radius * 2,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
+        decoration: ShapeDecoration(
+          shape: borderShape,
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,

@@ -21,6 +21,7 @@ class _StylePageState extends State<StylePage> {
     'amoled': false,
     'iconPack': 'materialRounded',
     'bubbleRadius': 18,
+    'avatarShape': 'squircle',
     ...widget.initial,
   };
   Widget choices(String title, String key, Map<dynamic, String> options) =>
@@ -134,6 +135,11 @@ class _StylePageState extends State<StylePage> {
           }),
           choices('Bubble radius', 'bubbleRadius', {
             for (final r in [10, 14, 18, 22]) r: '${r}px',
+          }),
+          choices('Avatar shape', 'avatarShape', {
+            'squircle': 'Squircle',
+            'circle': 'Circle',
+            'roundedSquare': 'Rounded',
           }),
           OutlinedButton.icon(
             onPressed: () {
