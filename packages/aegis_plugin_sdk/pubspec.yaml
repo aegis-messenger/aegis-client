@@ -1,0 +1,5 @@
+name: aegis_plugin_sdk
+description: "Capability-based Dart Plugin SDK for Aegis Messenger 1.0.0."
+version: 1.0.0
+environment:
+  sdk: ^3.14.0

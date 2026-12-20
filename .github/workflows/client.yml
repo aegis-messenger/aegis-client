@@ -1,0 +1,84 @@
+name: Build and test Aegis Client 1.0.0
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aegis-client-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-signal-ffi:
+    name: Rust · libsignal FFI (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - uses: dtolnay/rust-toolchain@stable
+      - working-directory: rust/aegis_signal_ffi
+        run: cargo test && cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aegis-signal-ffi-linux-x64
+          path: rust/aegis_signal_ffi/target/release/libaegis_signal_ffi.so
+
+  client:
+    name: Client · ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Linux, os: ubuntu-24.04, target: linux}
+          - {name: Android, os: ubuntu-24.04, target: apk, args: '--target-platform android-arm64,android-x64 --split-per-abi'}
+          - {name: Windows, os: windows-2022, target: windows}
+          - {name: macOS, os: macos-26, target: macos}
+          - {name: iOS, os: macos-26, target: ios, args: '--no-codesign'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.1'
+          cache: true
+      - if: matrix.target == 'apk'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libjsoncpp-dev ffmpeg
+      - working-directory: app
+        run: flutter pub get --enforce-lockfile
+      - if: matrix.target == 'linux'
+        working-directory: app
+        run: |
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - working-directory: app
+        run: flutter build ${{ matrix.target }} --release --no-pub ${{ matrix.args }}
+      - name: Package bundle
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p artifacts
+          case "${{ matrix.target }}" in
+            linux) tar -czf artifacts/aegis-client-linux-x64.tar.gz -C app/build/linux/x64/release/bundle . ;;
+            apk) cp app/build/app/outputs/flutter-apk/*-release.apk artifacts/ ;;
+            ios) ditto -c -k --keepParent app/build/ios/iphoneos/Runner.app artifacts/aegis-client-ios-unsigned.zip ;;
+            macos) ditto -c -k --keepParent app/build/macos/Build/Products/Release/*.app artifacts/aegis-client-macos.zip ;;
+            windows) 7z a -tzip artifacts/aegis-client-windows-x64.zip ./app/build/windows/x64/runner/Release/* ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aegis-client-${{ matrix.name }}
+          path: artifacts/*
+          if-no-files-found: error
