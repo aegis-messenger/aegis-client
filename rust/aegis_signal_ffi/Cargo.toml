@@ -1,14 +1,15 @@
 [package]
 name = "aegis_signal_ffi"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 license = "AGPL-3.0-only"
-description = "Rust FFI bridge exposing libsignal (PQXDH/X3DH + Double Ratchet) to the Aegis Flutter client"
+description = "Stateful Rust FFI bridge exposing libsignal (PQXDH/X3DH + Double Ratchet + Safety Numbers) to Aegis Client 1.0.0"
 
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
+base64 = "0.22"
 futures = "0.3"
 libsignal-protocol = { git = "https://github.com/signalapp/libsignal.git", tag = "v0.99.4" }
 rand = "0.9"

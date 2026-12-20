@@ -28,6 +28,8 @@ import 'package:record/record.dart';
 
 import 'appearance.dart';
 import 'account_pages.dart';
+import 'plugins.dart';
+import 'plugins_page.dart';
 import 'live_emoji.dart';
 import 'nodes_page.dart';
 import 'node_directory.dart';
@@ -84,6 +86,7 @@ class _AegisApp extends State<AegisApp> {
           ? 'ru'
           : 'en',
       accent = 'Jade';
+  bool amoled = false;
   bool languageChanged = false;
   bool changed = false;
   Future<void> saving = Future<void>.value();
@@ -151,12 +154,14 @@ class _AegisApp extends State<AegisApp> {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     debugShowCheckedModeBanner: false,
     theme: aegisTheme(Brightness.light, accent),
-    darkTheme: aegisTheme(Brightness.dark, accent),
+    darkTheme: aegisTheme(Brightness.dark, accent, amoled),
     themeMode: mode,
     builder: (_, child) => AppLock(child: child!),
     home: Shell(
       accent: accent,
       onAccent: (v) => setState(() => accent = v),
+      amoled: amoled,
+      onAmoled: (v) => setState(() => amoled = v),
       mode: mode,
       onTheme: setTheme,
       language: language,
@@ -168,6 +173,8 @@ class _AegisApp extends State<AegisApp> {
 class Shell extends StatefulWidget {
   final String accent;
   final ValueChanged<String> onAccent;
+  final bool amoled;
+  final ValueChanged<bool> onAmoled;
   final ThemeMode mode;
   final ValueChanged<ThemeMode> onTheme;
   final String language;
@@ -176,6 +183,8 @@ class Shell extends StatefulWidget {
     super.key,
     required this.accent,
     required this.onAccent,
+    this.amoled = false,
+    required this.onAmoled,
     required this.mode,
     required this.onTheme,
     required this.language,
@@ -188,6 +197,7 @@ class Shell extends StatefulWidget {
 class _Shell extends State<Shell> {
   final vault = const FlutterSecureStorage();
   final draft = TextEditingController();
+  final pluginHost = AegisPluginHost.withDefaults();
   AudioRecorder? _recorder;
   VideoPlayerController? voicePlayer;
   String? voiceId;
@@ -327,6 +337,10 @@ class _Shell extends State<Shell> {
     if (m == null) return;
     if (mounted && widget.accent != m.state['accent']) {
       widget.onAccent(m.state['accent']);
+    }
+    final isAmoled = m.state['amoled'] == true;
+    if (mounted && widget.amoled != isAmoled) {
+      widget.onAmoled(isAmoled);
     }
     final lang = m.state['language'];
     if (mounted && (lang == 'ru' || lang == 'en') && widget.language != lang) {
@@ -1347,6 +1361,9 @@ class _Shell extends State<Shell> {
           for (final k in [
             'theme',
             'accent',
+            'amoled',
+            'iconPack',
+            'bubbleRadius',
             'messageSize',
             'compact',
             'motion',
@@ -1358,6 +1375,8 @@ class _Shell extends State<Shell> {
           await m.updatePreferences(patch);
           await applyAppearanceAndRoute();
         }
+      case 'plugins':
+        await openPage<void>((_) => PluginsPage(pluginHost));
       case 'sessions':
         await openPage<void>((_) => SessionsPage(m.sessions));
       case 'bots':

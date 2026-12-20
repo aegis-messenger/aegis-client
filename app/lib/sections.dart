@@ -321,6 +321,7 @@ class AccountSection extends StatelessWidget {
           if (Platform.isAndroid)
             tile(Icons.call_outlined, context.tr('Call relay (TURN)'), 'turn'),
           tile(Icons.palette_outlined, context.tr('Appearance'), 'theme'),
+          tile(Icons.extension_outlined, context.tr('Plugins'), 'plugins'),
           ListTile(
             leading: const Icon(Icons.lock_outline),
             title: Text(context.tr('Settings backup')),

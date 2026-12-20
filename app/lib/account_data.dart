@@ -142,6 +142,9 @@ String? normalizeNode(String raw) {
 
 const customizationDefaults = <String, dynamic>{
   'accent': 'Jade',
+  'amoled': false,
+  'iconPack': 'materialRounded',
+  'bubbleRadius': 18,
   'messageSize': 16,
   'compact': false,
   'motion': true,
@@ -158,7 +161,17 @@ bool validPreferences(dynamic patch) {
         'Ocean',
         'Violet',
         'Rose',
+        'Amber',
+        'Mint',
       ].contains(e.value),
+      'amoled' => e.value is bool,
+      'iconPack' => [
+        'materialRounded',
+        'solar',
+        'phosphor',
+        'minimalOutline',
+      ].contains(e.value),
+      'bubbleRadius' => [10, 14, 18, 22].contains(e.value) && e.value is int,
       'messageSize' => [14, 16, 18, 20].contains(e.value) && e.value is int,
       'compact' || 'motion' || 'directoryEnabled' => e.value is bool,
       'language' => ['en', 'ru'].contains(e.value),

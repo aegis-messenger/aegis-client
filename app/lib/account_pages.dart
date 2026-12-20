@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -15,7 +17,12 @@ class StylePage extends StatefulWidget {
 }
 
 class _StylePageState extends State<StylePage> {
-  late final values = Map<String, dynamic>.from(widget.initial);
+  late final values = {
+    'amoled': false,
+    'iconPack': 'materialRounded',
+    'bubbleRadius': 18,
+    ...widget.initial,
+  };
   Widget choices(String title, String key, Map<dynamic, String> options) =>
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,7 +52,13 @@ class _StylePageState extends State<StylePage> {
       'light' => Brightness.light,
       _ => MediaQuery.platformBrightnessOf(context),
     };
-    final preview = aegisTheme(brightness, values['accent']);
+    final preview = aegisTheme(
+      brightness,
+      values['accent'],
+      values['amoled'] == true,
+    );
+    final bubbleRadius = ((values['bubbleRadius'] as int?) ?? 18).toDouble();
+    final icons = AegisIcons(AegisIcons.parse(values['iconPack'] as String?));
     return DetailPage(
       title: Text(context.tr('Appearance')),
       content: Column(
@@ -57,10 +70,16 @@ class _StylePageState extends State<StylePage> {
             margin: const EdgeInsets.only(bottom: 24),
             decoration: BoxDecoration(
               color: preview.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(bubbleRadius),
             ),
             child: Row(
               children: [
+                Icon(
+                  icons.lockVerified,
+                  size: 18,
+                  color: preview.colorScheme.onPrimaryContainer,
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     context.tr('Message preview'),
@@ -99,6 +118,39 @@ class _StylePageState extends State<StylePage> {
             ),
             value: values['motion'],
             onChanged: (v) => setState(() => values['motion'] = v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.tr('AMOLED Pure Black')),
+            value: values['amoled'] == true,
+            onChanged: (v) => setState(() => values['amoled'] = v),
+          ),
+          const SizedBox(height: 12),
+          choices('Icon pack', 'iconPack', {
+            'materialRounded': 'Material',
+            'solar': 'Solar',
+            'phosphor': 'Phosphor',
+            'minimalOutline': 'Outline',
+          }),
+          choices('Bubble radius', 'bubbleRadius', {
+            for (final r in [10, 14, 18, 22]) r: '${r}px',
+          }),
+          OutlinedButton.icon(
+            onPressed: () {
+              final preset = AegisThemePreset(
+                name: 'Aegis ${values['accent']}',
+                themeMode: (values['theme'] as String?) ?? 'system',
+                accent: (values['accent'] as String?) ?? 'Jade',
+                amoled: values['amoled'] == true,
+                iconPack: (values['iconPack'] as String?) ?? 'materialRounded',
+                bubbleRadius: bubbleRadius,
+              );
+              Clipboard.setData(
+                ClipboardData(text: jsonEncode(preset.toJson())),
+              );
+            },
+            icon: Icon(icons.attach, size: 18),
+            label: Text(context.tr('Copy .aegistheme JSON')),
           ),
         ],
       ),
