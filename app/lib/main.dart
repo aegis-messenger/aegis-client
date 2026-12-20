@@ -88,6 +88,9 @@ class _AegisApp extends State<AegisApp> {
           : 'en',
       accent = 'Jade';
   bool amoled = false;
+  double bubbleRadius = 18;
+  String avatarShape = 'squircle';
+  String iconPack = 'materialRounded';
   bool languageChanged = false;
   bool changed = false;
   Future<void> saving = Future<void>.value();
@@ -154,8 +157,22 @@ class _AegisApp extends State<AegisApp> {
     supportedLocales: const [Locale('en'), Locale('ru')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     debugShowCheckedModeBanner: false,
-    theme: aegisTheme(Brightness.light, accent),
-    darkTheme: aegisTheme(Brightness.dark, accent, amoled),
+    theme: aegisTheme(
+      Brightness.light,
+      accent,
+      false,
+      bubbleRadius,
+      avatarShape,
+      iconPack,
+    ),
+    darkTheme: aegisTheme(
+      Brightness.dark,
+      accent,
+      amoled,
+      bubbleRadius,
+      avatarShape,
+      iconPack,
+    ),
     themeMode: mode,
     builder: (_, child) => AppLock(child: child!),
     home: Shell(
@@ -163,6 +180,12 @@ class _AegisApp extends State<AegisApp> {
       onAccent: (v) => setState(() => accent = v),
       amoled: amoled,
       onAmoled: (v) => setState(() => amoled = v),
+      bubbleRadius: bubbleRadius,
+      onBubbleRadius: (v) => setState(() => bubbleRadius = v),
+      avatarShape: avatarShape,
+      onAvatarShape: (v) => setState(() => avatarShape = v),
+      iconPack: iconPack,
+      onIconPack: (v) => setState(() => iconPack = v),
       mode: mode,
       onTheme: setTheme,
       language: language,
@@ -176,6 +199,12 @@ class Shell extends StatefulWidget {
   final ValueChanged<String> onAccent;
   final bool amoled;
   final ValueChanged<bool> onAmoled;
+  final double bubbleRadius;
+  final ValueChanged<double> onBubbleRadius;
+  final String avatarShape;
+  final ValueChanged<String> onAvatarShape;
+  final String iconPack;
+  final ValueChanged<String> onIconPack;
   final ThemeMode mode;
   final ValueChanged<ThemeMode> onTheme;
   final String language;
@@ -186,6 +215,12 @@ class Shell extends StatefulWidget {
     required this.onAccent,
     this.amoled = false,
     required this.onAmoled,
+    this.bubbleRadius = 18,
+    required this.onBubbleRadius,
+    this.avatarShape = 'squircle',
+    required this.onAvatarShape,
+    this.iconPack = 'materialRounded',
+    required this.onIconPack,
     required this.mode,
     required this.onTheme,
     required this.language,
@@ -279,7 +314,10 @@ class _Shell extends State<Shell> {
     final target = replies[chat];
     setState(() => staging = true);
     try {
-      await m.queueText(g, text, reply: target);
+      final processed =
+          pluginHost.runSlashCommand(text) ??
+          pluginHost.applyOutgoingHooks(text);
+      await m.queueText(g, processed, reply: target);
       if (!mounted) return;
       if (selected == chat) {
         if (draft.text == text && reply == target) {
@@ -342,6 +380,18 @@ class _Shell extends State<Shell> {
     final isAmoled = m.state['amoled'] == true;
     if (mounted && widget.amoled != isAmoled) {
       widget.onAmoled(isAmoled);
+    }
+    final radius = ((m.state['bubbleRadius'] as num?) ?? 18).toDouble();
+    if (mounted && widget.bubbleRadius != radius) {
+      widget.onBubbleRadius(radius);
+    }
+    final shape = (m.state['avatarShape'] as String?) ?? 'squircle';
+    if (mounted && widget.avatarShape != shape) {
+      widget.onAvatarShape(shape);
+    }
+    final pack = (m.state['iconPack'] as String?) ?? 'materialRounded';
+    if (mounted && widget.iconPack != pack) {
+      widget.onIconPack(pack);
     }
     final lang = m.state['language'];
     if (mounted && (lang == 'ru' || lang == 'en') && widget.language != lang) {
@@ -1365,6 +1415,7 @@ class _Shell extends State<Shell> {
             'amoled',
             'iconPack',
             'bubbleRadius',
+            'avatarShape',
             'messageSize',
             'compact',
             'motion',
