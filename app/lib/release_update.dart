@@ -26,9 +26,9 @@ bool newerRelease(String tag, String current) {
 String? assetName(String version) => switch (Abi.current()) {
   Abi.androidArm64 => 'Aegis-$version-android-arm64-v8a.apk',
   Abi.androidX64 => 'Aegis-$version-android-x86_64.apk',
-  Abi.linuxX64 => 'aegis-linux-x64.tar.gz',
-  Abi.windowsX64 => 'aegis-windows-x64.zip',
-  Abi.macosArm64 || Abi.macosX64 => 'aegis-macos.zip',
+  Abi.linuxX64 => 'aegis-client-linux-x64.tar.gz',
+  Abi.windowsX64 => 'aegis-client-windows-x64.zip',
+  Abi.macosArm64 || Abi.macosX64 => 'aegis-client-macos.zip',
   _ => null,
 };
 
